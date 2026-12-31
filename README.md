@@ -23,6 +23,10 @@ See `NOTICE` for the origin of this program. Licence: `LICENSE-MIT` and `LICENSE
 
 Updates reach users through the Sankasi software sources only.
 
+## Engine commands
+
+`session.inspect` returns the session's current state (tracks, clips, mixer, markers) and the last undo and redo step labels.
+
 ## Taking in upstream changes
 
 `tools/regenerate.sh` rebuilds the tree from a newer upstream commit and commits it on the branch `vendor`; then
