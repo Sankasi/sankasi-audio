@@ -38,7 +38,7 @@ fn write_help() -> &'static str {
     with_formats(&C, "The audio file to write; its extension picks the format ", ENCODE_EXTENSIONS, "")
 }
 
-/// soundcraft-cli: SoundCraft without a window
+/// soundcraft-cli: Audio without a window
 #[derive(Parser)]
 #[command(name = "soundcraft-cli", version = long_version(), propagate_version = true, arg_required_else_help = true)]
 pub(crate) struct Cli {
