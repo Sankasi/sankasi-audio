@@ -51,7 +51,7 @@ pub fn issue(settings: Option<&Path>, port: u16) -> Result<(PathBuf, String), St
 /// a missing or refused control token. The CLI doesn't guess the app's folder (a portable app
 /// keeps it beside itself), so the person points at the file.
 pub const WHERE_THE_TOKEN_IS: &str = "SoundCraft prints the file it keeps its token in as SOUNDCRAFT_CONTROL_TOKEN_FILE=<path> when it starts \
-(in its settings folder, in SoundCraftData beside a portable app, or in the temp folder); \
+(in its settings folder, in AudioData beside a portable app, or in the temp folder); \
 set SOUNDCRAFT_CONTROL_TOKEN_FILE to that file (soundcraft-cli app also takes it as --token-file)";
 
 /// What [`candidates`] found: the tokens to try, best first, and the errors of the token files
