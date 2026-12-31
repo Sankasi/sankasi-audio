@@ -977,7 +977,7 @@ fn bounce_file_row(app: &mut SoundApp, ui: &mut egui::Ui, path: &mut String, for
         let field = ui.add(egui::TextEdit::singleline(path).desired_width(420.0));
         // The File field takes the focus as the dialog opens, as the path prompts do — unless the
         // path already exists, when Cancel takes it instead (Enter never replaces a file by itself).
-        if !focus_is_in_dialog(ui.ctx(), ui.layer_id()) && !(!cfg!(target_arch = "wasm32") && std::fs::symlink_metadata(path).is_ok()) {
+        if !focus_is_in_dialog(ui.ctx(), ui.layer_id()) && !(!cfg!(target_arch = "wasm32") && std::fs::symlink_metadata(&*path).is_ok()) {
             field.request_focus();
         }
         crate::widgets::named_text_field(field, crate::localization::text("File"));
