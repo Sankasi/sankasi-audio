@@ -55,21 +55,48 @@ fn leaf(
     Node::Item(item)
 }
 
+/// Leaves that name an upstream service, account or start page rather than something this app
+/// does. They have no command of their own, so they would sit in the top bar disabled; Sankasi
+/// has none of them, so they are left out of the top bar (the in-window bar, drawn outside a
+/// Sankasi session, keeps the full tree).
+const UPSTREAM_SERVICE_LABELS: &[&str] = &[
+    "Sign In",
+    "Splice",
+    "SoundFlow",
+    "Dashboard...",
+    "Start Collaboration...",
+    "Project...",
+    "Sketch...",
+    "Find Talent",
+    "Messages",
+    "Sketch to Front",
+];
+
+fn ours(node: &MenuNode) -> bool {
+    !UPSTREAM_SERVICE_LABELS.contains(&node.label.as_str())
+}
+
 fn convert(
     app: &SoundApp,
     node: &MenuNode,
     aliases: &[(&str, &str)],
     paths: &mut HashMap<String, String>,
-) -> Node {
-    if node.children.is_empty() {
-        return leaf(app, node, aliases, paths);
+) -> Option<Node> {
+    if !ours(node) {
+        return None;
     }
-    let children = node
+    if node.children.is_empty() {
+        return Some(leaf(app, node, aliases, paths));
+    }
+    let children: Vec<Node> = node
         .children
         .iter()
-        .map(|c| convert(app, c, aliases, paths))
+        .filter_map(|c| convert(app, c, aliases, paths))
         .collect();
-    Node::submenu(crate::localization::text(&node.label).to_string(), children)
+    if children.is_empty() {
+        return None;
+    }
+    Some(Node::submenu(crate::localization::text(&node.label).to_string(), children))
 }
 
 fn app_menu(app: &SoundApp, paths: &mut HashMap<String, String>) -> Menu {
@@ -111,10 +138,11 @@ fn build(app: &SoundApp) -> MenuBar {
         let children: Vec<Node> = root
             .children
             .iter()
-            // Sankasi has no account service: the upstream "Sign In" row is not ours.
-            .filter(|c| c.label != "Sign In")
-            .map(|c| convert(app, c, &aliases, &mut paths))
+            .filter_map(|c| convert(app, c, &aliases, &mut paths))
             .collect();
+        if children.is_empty() {
+            continue;
+        }
         let mut menu = Menu::new(crate::localization::text(&root.label).to_string(), children);
         match root.label.as_str() {
             "File" => menu.role = MenuRole::File,
@@ -164,5 +192,37 @@ pub(crate) fn sync(app: &mut SoundApp, ctx: &egui::Context) {
                 .unwrap_or_default();
             menus::invoke_menu(app, &command.id, &path);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn kept_labels(node: &MenuNode, out: &mut Vec<String>) {
+        if ours(node) {
+            out.push(node.label.clone());
+            for child in &node.children {
+                kept_labels(child, out);
+            }
+        }
+    }
+
+    /// The top bar keeps no upstream service, account or start-page leaf: every such leaf in the
+    /// tree is dropped, and the Collaboration submenu (all of whose leaves are upstream) goes too.
+    #[test]
+    fn top_bar_drops_upstream_service_leaves() {
+        let mut kept = Vec::new();
+        for root in menus::tree() {
+            for child in &root.children {
+                kept_labels(child, &mut kept);
+            }
+        }
+        for label in UPSTREAM_SERVICE_LABELS {
+            assert!(!kept.iter().any(|k| k == label), "top bar still shows upstream {label}");
+        }
+        assert!(!kept.iter().any(|k| k == "Collaboration"), "empty Collaboration submenu kept");
+        // The filter drops leaves, not the menus around them.
+        assert!(kept.iter().any(|k| k == "Save Session"), "real rows were dropped with the upstream ones");
     }
 }
